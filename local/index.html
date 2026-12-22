@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Viral Music</title>
+<style>
+:root{--bg:#0f1115;--card:#181b22;--fg:#e8eaf0;--mut:#8b93a7;--ac:#ff3d71}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 60px}
+h1{margin:0 0 4px}p.s{color:var(--mut);margin:0 0 18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{background:var(--card);color:var(--fg);border:1px solid #2a2f3a;border-radius:99px;padding:8px 14px;cursor:pointer}
+.chip.on{background:var(--ac);border-color:var(--ac)}
+form{display:flex;gap:8px;margin-bottom:18px}
+input{flex:1;background:var(--card);color:var(--fg);border:1px solid #2a2f3a;border-radius:10px;padding:10px 12px}
+button.go{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:12px;padding:10px;margin-bottom:8px}
+.n{width:26px;text-align:center;color:var(--mut);font-weight:600}
+img,.ph{width:56px;height:56px;border-radius:8px;background:#2a2f3a;flex:none}
+.t{flex:1;min-width:0}.t b,.t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t span{color:var(--mut);font-size:14px}
+.bar{height:5px;background:#2a2f3a;border-radius:3px;margin-top:6px}.bar i{display:block;height:100%;background:var(--ac);border-radius:3px}
+.sc{width:44px;text-align:right;font-weight:700}
+.pl{background:none;border:1px solid #2a2f3a;color:var(--fg);border-radius:50%;width:36px;height:36px;cursor:pointer}
+a{color:var(--mut);font-size:13px}
+.warn{background:#3a2a10;border:1px solid #7a5a20;padding:10px 12px;border-radius:10px;margin-bottom:12px}
+.note{color:var(--mut);font-size:13px;margin-top:18px}
+</style></head><body><main>
+<h1>🎵 Viral Music</h1>
+<p class="s">Elige un estado de ánimo y ve las canciones más virales de ese tipo.</p>
+<div class="chips" id="chips"></div>
+<form id="f"><input id="q" placeholder="O escribe otro: gym, verano, lluvia…"><button class="go">Buscar</button></form>
+<div id="msg"></div><div id="list"></div>
+<p class="note">Puntuación = apariciones en playlists virales de TikTok + playlists del ánimo + popularidad en Deezer (+ Last.fm si configuras clave). Es una estimación, no datos oficiales de TikTok.</p>
+</main><script>
+const $=s=>document.querySelector(s);let cur=null,audio=new Audio();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function load(m){
+  cur=m;document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.m===m));
+  $('#list').innerHTML='<p class="s">Analizando…</p>';$('#msg').innerHTML='';audio.pause();
+  const d=await (await fetch('/api/trending?mood='+encodeURIComponent(m))).json();
+  if(d.demo)$('#msg').innerHTML='<div class="warn">⚠️ No pude conectar con las fuentes (¿sin internet?). Mostrando <b>datos de ejemplo</b> sin puntuación real.'+(d.error?' ('+esc(d.error)+')':'')+'</div>';
+  $('#list').innerHTML=d.tracks.map((t,i)=>`<div class="row"><div class="n">${i+1}</div>
+   ${t.cover?`<img src="${esc(t.cover)}" alt="">`:'<div class="ph"></div>'}
+   <div class="t"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span>${d.demo?'':`<div class="bar"><i style="width:${t.score}%"></i></div>`}</div>
+   ${d.demo?'':`<div class="sc">${t.score}</div>`}
+   ${t.preview?`<button class="pl" data-p="${esc(t.preview)}">▶</button>`:''}
+   ${t.link?`<a href="${esc(t.link)}" target="_blank" rel="noopener">Abrir</a>`:''}</div>`).join('');
+}
+$('#list').onclick=e=>{const b=e.target.closest('.pl');if(!b)return;
+  if(audio.src===b.dataset.p&&!audio.paused){audio.pause();b.textContent='▶';return}
+  document.querySelectorAll('.pl').forEach(x=>x.textContent='▶');audio.src=b.dataset.p;audio.play();b.textContent='⏸'};
+$('#f').onsubmit=e=>{e.preventDefault();const v=$('#q').value.trim();if(v)load(v.toLowerCase())};
+fetch('/api/moods').then(r=>r.json()).then(m=>{
+  $('#chips').innerHTML=Object.entries(m).map(([k,v])=>`<button class="chip" data-m="${k}">${v}</button>`).join('');
+  $('#chips').onclick=e=>{const c=e.target.closest('.chip');if(c)load(c.dataset.m)};load('tristeza')});
+</script></body></html>

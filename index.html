@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Viral Music</title>
+<meta name="claude:search" content="Ranking de canciones virales filtrado por estado de ánimo (tristeza, desamor, nostalgia, amor, fiesta, energía, relax, rabia, motivación). Eliges un ánimo y ves las canciones con mayor puntuación de viralidad, con enlace para escucharlas. Diseño oscuro con luces de color que cambian según el ánimo. Parecido a un chart de música o una lista de tendencias de TikTok.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: noche + una luz de color por ánimo. Cabecera grande, lista tipo chart con barra de puntuación. */
+:root{--bg:#0b0a10;--panel:#14121c;--line:#25222f;--fg:#f1eef8;--mut:#9a94ad;--hue:340;
+--ac:hsl(var(--hue) 90% 64%);--ac2:hsl(calc(var(--hue) + 50) 90% 62%);
+--display:'Syne',system-ui,sans-serif;--body:'DM Sans',system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--body);min-height:100%;
+background-image:radial-gradient(900px 500px at 80% -10%,hsl(var(--hue) 80% 40%/.35),transparent 70%),radial-gradient(700px 500px at -10% 30%,hsl(calc(var(--hue) + 60) 80% 40%/.22),transparent 70%);
+background-repeat:no-repeat;transition:background .4s}
+main{max-width:820px;margin:0 auto;padding:40px 16px 72px}
+header{display:flex;flex-direction:column;gap:10px;margin-bottom:28px}
+.kick{color:var(--ac);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+h1{font:800 clamp(34px,7vw,56px)/.95 var(--display);margin:0;text-wrap:balance;letter-spacing:-.02em}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);max-width:52ch;margin:0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px;scrollbar-width:none;flex-wrap:wrap}
+.chip{font:500 15px var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:9px 16px;cursor:pointer;transition:.2s}
+.chip:hover{border-color:var(--ac)}
+.chip[aria-pressed=true]{background:linear-gradient(90deg,var(--ac),var(--ac2));border-color:transparent;color:#120a14;font-weight:700}
+.chip:focus-visible,.go:focus-visible,input:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:6px 0 14px;flex-wrap:wrap}
+.tools h2{font:700 22px var(--display);margin:0}
+input{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:15px var(--body);min-width:0;width:260px;max-width:100%}
+ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+li{display:grid;grid-template-columns:34px 56px 1fr auto;gap:14px;align-items:center;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:14px;padding:10px 14px 10px 8px;backdrop-filter:blur(6px);transition:.2s}
+li:hover{border-color:var(--ac);transform:translateY(-1px)}
+li:nth-child(-n+3) .n{color:var(--ac);font-size:22px}
+.n{font:800 18px var(--display);text-align:center;color:var(--mut);font-variant-numeric:tabular-nums}
+.art{width:56px;height:56px;border-radius:10px;display:grid;place-items:center;font:800 24px var(--display);color:rgba(255,255,255,.92);text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.t{min-width:0}.t b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t span{display:block;color:var(--mut);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:4px;border-radius:3px;background:var(--line);margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:3px}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.sc{font:800 22px/1 var(--display);font-variant-numeric:tabular-nums}
+.tag{font-size:12px;color:var(--mut)}
+.go{font-size:13px;font-weight:700;color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:4px 12px}
+.go:hover{background:var(--ac);color:#120a14;border-color:var(--ac)}
+.empty{color:var(--mut);padding:24px;text-align:center}
+.note{color:var(--mut);font-size:13px;margin-top:26px;max-width:70ch}
+@media(max-width:520px){li{grid-template-columns:26px 44px 1fr auto;gap:10px}.art{width:44px;height:44px;font-size:19px}.sc{font-size:18px}.tag{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.art{position:relative;border:0;cursor:pointer;padding:0;background-size:cover;background-position:center;overflow:visible}
+.art::before{content:"";position:absolute;inset:-3px;border-radius:13px;background:conic-gradient(var(--ac) calc(var(--p,0)*1%),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px))}
+.art span.pl{position:absolute;inset:0;border-radius:10px;display:grid;place-items:center;background:rgba(0,0,0,.38);font-size:20px;color:#fff;opacity:0;transition:.2s}
+li:hover .pl,.art.on .pl,.art:focus-visible .pl{opacity:1}
+.art:focus-visible{outline:2px solid var(--ac2);outline-offset:3px}
+.msg{color:var(--mut);padding:22px;text-align:center}
+form.o{display:flex;gap:8px}
+.btn{font:700 14px var(--body);background:var(--ac);color:#120a14;border:0;border-radius:10px;padding:9px 14px;cursor:pointer}
+</style></head><body><main>
+<header>
+ <div class="kick" id="kick">Ranking de viralidad</div>
+ <h1>Música <em id="hl">viral</em><br>para cada ánimo</h1>
+ <p class="sub">Elige cómo te sientes, mira las canciones más virales de ese ánimo y pulsa la portada para oír un preview de unos 30 segundos.</p>
+</header>
+<div class="chips" id="chips" role="group" aria-label="Estado de ánimo"></div>
+<div class="tools"><h2 id="ttl"></h2><form class="o" id="f"><input id="q" type="search" placeholder="Otro ánimo: gym, lluvia, verano…" aria-label="Otro ánimo"><button class="btn">Buscar</button></form></div>
+<ol id="list"></ol>
+<p class="note" id="note"></p>
+</main>
+<script>
+const MOODS={tristeza:['Tristeza',['sad','triste','heartbreak'],225],desamor:['Desamor',['breakup','desamor','broken heart'],345],
+nostalgia:['Nostalgia',['nostalgia','nostalgic'],30],amor:['Amor',['love','romantic','amor'],320],fiesta:['Fiesta',['party','fiesta','club'],285],
+energia:['Energía',['workout','energy','hype'],15],relax:['Relax',['chill','relax','lofi'],170],rabia:['Rabia',['angry','rage','rap rage'],5],
+motivacion:['Motivación',['motivation','motivacion','inspirational'],48]};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let n=0;
+function jsonp(url){return new Promise((ok,ko)=>{const cb='dz'+(n++)+Date.now(),s=document.createElement('script');
+ const t=setTimeout(()=>{clean();ko(new Error('tiempo agotado'))},12000);
+ function clean(){clearTimeout(t);delete window[cb];s.remove()}
+ window[cb]=d=>{clean();ok(d)};s.onerror=()=>{clean();ko(new Error('sin conexión con Deezer'))};
+ s.src=url+(url.includes('?')?'&':'?')+'output=jsonp&callback='+cb;document.head.appendChild(s)})}
+const norm=(a,t)=>(a+' '+t).toLowerCase().replace(/[\(\[].*?[\)\]]|\s-\s.*$/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+async function collect(queries,kind,tracks){
+ const res=await Promise.all(queries.map(q=>jsonp('https://api.deezer.com/search/playlist?limit=6&q='+encodeURIComponent(q)).then(d=>d.data||[]).catch(()=>[])));
+ const seen=new Set(),pls=[];res.flat().forEach(p=>{if(!seen.has(p.id)){seen.add(p.id);pls.push(p)}});
+ const lists=await Promise.all(pls.slice(0,12).map(p=>jsonp('https://api.deezer.com/playlist/'+p.id+'/tracks?limit=50').then(d=>d.data||[]).catch(()=>[])));
+ lists.flat().forEach(t=>{if(!t.title||!t.artist)return;const k=norm(t.artist.name,t.title);
+  const e=tracks[k]||(tracks[k]={t:t.title,a:t.artist.name,c:(t.album||{}).cover_medium||'',p:t.preview||'',l:t.link||'',r:t.rank||0,tiktok:0,mood:0});
+  if(!e.p&&t.preview)e.p=t.preview;e[kind]++})}
+async function trending(mood){
+ const m=MOODS[mood],words=m?m[1]:[mood],tracks={};
+ await collect(words.map(w=>'tiktok '+w).concat(['tiktok viral '+words[0]]),'tiktok',tracks);
+ await collect(words.map(w=>w+' songs'),'mood',tracks);
+ return Object.values(tracks).filter(e=>e.tiktok+e.mood>0).map(e=>({...e,
+  s:Math.round((40*Math.min(e.tiktok,3)/3+20*Math.min(e.mood,3)/3+25*Math.min(e.r/900000,1))/85*1000)/10}))
+  .sort((a,b)=>b.s-a.s).slice(0,30)}
+const audio=new Audio();let playing=null;
+audio.ontimeupdate=()=>{if(playing&&audio.duration)playing.style.setProperty('--p',audio.currentTime/audio.duration*100)};
+audio.onended=audio.onpause=()=>{if(playing){playing.classList.remove('on');playing.querySelector('.pl').textContent='▶';playing.style.setProperty('--p',0);playing=null}};
+$('#list').onclick=e=>{const b=e.target.closest('.art');if(!b)return;
+ if(playing===b){audio.pause();return}
+ audio.pause();playing=b;b.classList.add('on');b.querySelector('.pl').textContent='⏸';audio.src=b.dataset.p;
+ audio.play().catch(()=>{audio.pause()})};
+const cache={};let cur='tristeza';
+async function load(mood){
+ cur=mood;audio.pause();const m=MOODS[mood];
+ document.documentElement.style.setProperty('--hue',m?m[2]:(Array.from(mood).reduce((h,c)=>h*31+c.charCodeAt(0),7)%360));
+ const label=m?m[0]:mood.charAt(0).toUpperCase()+mood.slice(1);
+ $('#hl').textContent=label.toLowerCase();$('#ttl').textContent='Top '+label.toLowerCase();
+ document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.m===mood));
+ $('#list').innerHTML='<li class="msg" style="display:block">Analizando playlists virales…</li>';
+ try{const rows=cache[mood]||(cache[mood]=await trending(mood));if(cur!==mood)return;
+  $('#list').innerHTML=rows.length?rows.map((t,i)=>{const h=(Array.from(t.a+t.t).reduce((x,c)=>x*31+c.charCodeAt(0),0)>>>0)%360;
+   const bg=t.c?`background-image:url('${esc(t.c)}')`:`background:linear-gradient(135deg,hsl(${h} 70% 52%),hsl(${(h+60)%360} 75% 38%))`;
+   return `<li><div class="n">${i+1}</div>
+   ${t.p?`<button class="art" data-p="${esc(t.p)}" style="${bg}" aria-label="Escuchar preview de ${esc(t.t)}"><span class="pl">▶</span></button>`:`<div class="art" style="${bg}"></div>`}
+   <div class="t"><b title="${esc(t.t)}">${esc(t.t)}</b><span>${esc(t.a)}</span><div class="bar"><i style="width:${t.s}%"></i></div></div>
+   <div class="side"><div class="sc">${Math.round(t.s)}</div><div class="tag">${t.tiktok?'TikTok ×'+t.tiktok:''}</div>${t.l?`<a class="go" href="${esc(t.l)}" target="_blank" rel="noopener">Deezer</a>`:''}</div></li>`}).join(''):'<li class="msg" style="display:block">Sin resultados para ese ánimo.</li>';
+ }catch(err){delete cache[mood];$('#list').innerHTML='<li class="msg" style="display:block">No pude cargar los datos ('+esc(err.message)+'). Revisa tu conexión e inténtalo de nuevo.</li>'}}
+$('#chips').innerHTML=Object.entries(MOODS).map(([k,v])=>`<button class="chip" data-m="${k}" aria-pressed="false">${v[0]}</button>`).join('');
+$('#chips').onclick=e=>{const c=e.target.closest('.chip');if(c)load(c.dataset.m)};
+$('#f').onsubmit=e=>{e.preventDefault();const v=$('#q').value.trim().toLowerCase();if(v)load(v)};
+$('#note').textContent='Datos en vivo de Deezer. Puntuación 0 a 100: apariciones en playlists virales de TikTok y del ánimo, más popularidad. Estimación propia, no el ranking oficial de TikTok. El preview es el fragmento de 30 s que da Deezer.';
+load('tristeza');
+</script></body></html>
